@@ -6,9 +6,13 @@
 
 ### AI 测评可视化
 
-- [智能指数与成本（2026-10-19）][benchmark-latest]
+- [智能指数与成本（2026-12-01）][benchmark-latest]
 
-[benchmark-latest]: https://ai-single.pages.dev/benchmark/intelligence-index-vs-cost-2026-10-19-interactive.html
+[benchmark-latest]: ./benchmark/intelligence-index-vs-cost-2026-12-01-interactive.html
+
+原始页面来自 [TulvL/AI-Single-Pages](https://github.com/TulvL/AI-Single-Pages)，最新快照以 [Artificial Analysis 公开模型榜](https://artificialanalysis.ai/leaderboards/models)和模型详情页为数据源。
+
+如需生成新快照，以日期和目标文件名运行 `python3 benchmark/update_benchmark.py YYYY-MM-DD benchmark/intelligence-index-vs-cost-2026-12-01-interactive.html benchmark/intelligence-index-vs-cost-YYYY-MM-DD-interactive.html`。脚本保留模板里的图表和交互代码。
 
 ### AI 金融分析
 
