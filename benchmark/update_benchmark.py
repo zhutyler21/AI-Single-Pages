@@ -217,7 +217,7 @@ def place_labels(points, dims):
                                f'{(start_y+end_y)/2:.3f} {end_x:.3f} {end_y:.3f}')
 
 
-def make_data(previous, version, snapshot_date, models, families, fallback):
+def make_data(previous, version, snapshot_date, models, families, fallback, *, chinese=False):
     dims = previous['dimensions']
     xmin = min(m['cost'] for m in models) / 1.1
     xmax = max(m['cost'] for m in models) * 1.1
@@ -255,9 +255,15 @@ def make_data(previous, version, snapshot_date, models, families, fallback):
         y = dims['plotBottom'] - point['score'] / ymax * (dims['plotBottom']-dims['plotTop'])
         point.update(x=round(x, 3), y=round(y, 3))
     place_labels(points + scenarios, dims)
-    return dict(title=previous['title'], subtitle=(f'Artificial Analysis Intelligence Index {version} · Extracted {snapshot_date} · '
-                f'{len(points)} configurations from {families} families · Yellow line = Pareto frontier'),
-                pricingNote='DeepSeek off-peak is half of the official peak price. Scores are unchanged.',
+    if chinese:
+        subtitle = (f'Artificial Analysis 智能指数 {version} · 数据采集于 {snapshot_date} · '
+                    f'{families} 个模型系列、{len(points)} 个配置 · 黄线为性价比前沿')
+        pricing_note = 'DeepSeek 低峰成本按官方峰时费率的 50% 估算，智能指数沿用峰时配置。'
+    else:
+        subtitle = (f'Artificial Analysis Intelligence Index {version} · Extracted {snapshot_date} · '
+                    f'{len(points)} configurations from {families} families · Yellow line = Pareto frontier')
+        pricing_note = 'DeepSeek off-peak is half of the official peak price. Scores are unchanged.'
+    return dict(title=previous['title'], subtitle=subtitle, pricingNote=pricing_note,
                 fallbackFamilies=fallback, dimensions=dims, domain=domain, ticks=make_ticks(xmin, xmax), colors=colors,
                 creators=creators, effortOrder=dict(previous['effortOrder'], minimal=-0.5), models=points, scenarios=scenarios, logos=logos)
 
@@ -273,7 +279,8 @@ def main():
     if not embedded:
         cli.error('the template has no DATA block')
     version, models, families, fallback = fetch_snapshot()
-    data = make_data(json.loads(embedded[1]), version, args.date, models, families, fallback)
+    chinese = bool(re.search(r'<html\b[^>]*\blang=["\']zh-CN["\']', template, re.I))
+    data = make_data(json.loads(embedded[1]), version, args.date, models, families, fallback, chinese=chinese)
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     document = template[:embedded.start(1)] + payload + template[embedded.end(1):]
     args.output.write_text(document, encoding='utf-8')
