@@ -1,0 +1,74 @@
+name: Refresh benchmark and publish Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/benchmark-pages.yml
+      - benchmark/update_benchmark.py
+      - benchmark/intelligence-index-vs-cost-latest.html
+  schedule:
+    - cron: '17 0 * * *' # 08:17 Singapore time
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: benchmark-pages
+  cancel-in-progress: false
+
+env:
+  SNAPSHOT: benchmark/intelligence-index-vs-cost-latest.html
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: read
+    steps:
+      - name: Check out the fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Refresh Artificial Analysis data
+        shell: bash
+        run: |
+          snapshot_date=$(TZ=Asia/Singapore date +%F)
+          site_dir="$RUNNER_TEMP/benchmark-pages"
+          mkdir -p "$site_dir"
+          python3 benchmark/update_benchmark.py "$snapshot_date" "$SNAPSHOT" "$site_dir/index.html"
+
+          cp "$site_dir/index.html" "$SNAPSHOT"
+          git add -- "$SNAPSHOT"
+          if ! git diff --cached --quiet -- "$SNAPSHOT"; then
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Refresh AA benchmark snapshot for $snapshot_date"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload the chart
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/benchmark-pages
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
